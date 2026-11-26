@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scoreboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            transition: background 0.4s, color 0.4s;
+            background: #f0f2f5;
+            color: #1a1a2e;
+        }
+
+        body.dark {
+            background: #0f0f1a;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .theme-toggle {
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .dark .theme-toggle {
+            background: #e0e0e0;
+            color: #0f0f1a;
+        }
+
+        .theme-toggle:hover {
+            opacity: 0.8;
+        }
+
+        .add-player-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .add-player-section input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        .dark .add-player-section input {
+            background: #1a1a2e;
+            border-color: #333;
+            color: #e0e0e0;
+        }
+
+        .add-player-section input:focus {
+            border-color: #6c5ce7;
+        }
+
+        .add-player-section button {
+            padding: 12px 20px;
+            background: #6c5ce7;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .add-player-section button:hover {
+            background: #5a4bd1;
+        }
+
+        .player-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .player-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dark .player-card {
+            background: #1a1a2e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .player-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .player-card.loser {
+            border: 2px solid #e74c3c;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.3);
+        }
+
+        .player-card.loser::before {
+            content: '😭';
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            font-size: 1.2rem;
+        }
+
+        .player-info {
+            flex: 1;
+        }
+
+        .player-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .player-scores {
+            display: flex;
+            gap: 16px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .dark .player-scores {
+            color: #999;
+        }
+
+        .player-scores span.positive {
+            color: #27ae60;
+            font-weight: 600;
+        }
+
+        .player-scores span.negative {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        .player-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .player-actions button {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.3s;
+        }
+
+        .player-actions button:hover {
+            transform: scale(1.1);
+        }
+
+        .btn-plus {
+            background: #27ae60;
+            color: #fff;
+        }
+
+        .btn-minus {
+            background: #e74c3c;
+            color: #fff;
+        }
+
+        .btn-delete {
+            background: #95a5a6;
+            color: #fff;
+            width: 32px;
+            height: 32px;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+        .dark .empty-state {
+            color: #555;
+        }
+
+        .scoreboard-finished {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #e74c3c;
+            color: #fff;
+            border-radius: 16px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .reset-btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: #333;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .dark .reset-btn {
+            background: #e0e0e0;
+            color: #0f0f1a;
+        }
+
+        .reset-btn:hover {
+            opacity: 0.8;
+        }
+
+        .total-badge {
+            background: #6c5ce7;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .dark .total-badge {
+            background: #a29bfe;
+            color: #0f0f1a;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 12px;
+            }
+            h1 {
+                font-size: 1.4rem;
+            }
+            .player-card {
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏆 Scoreboard</h1>
+            <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
+        </header>
+
+        <div class="add-player-section">
+            <input type="text" id="playerName" placeholder="Player ka naam daalo..." maxlength="20">
+            <button id="addPlayer">+ Add</button>
+        </div>
+
+        <div class="player-list" id="playerList">
+            <div class="empty-state">Koi player add nahi kiya abhi tak 😅</div>
+        </div>
+
+        <div id="resultContainer"></div>
+        <button class="reset-btn" id="resetBtn" style="display:none;">🔄 Reset Scoreboard</button>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'scoreboard_v2';
+        let state = {
+            players: [],
+            finished: false
+        };
+
+        // Load from localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    state = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error('Load error:', e);
+            }
+        }
+
+        // Save to localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Save error:', e);
+            }
+        }
+
+        // Theme
+        const themeToggle = document.getElementById('themeToggle');
+        let isDark = localStorage.getItem('theme') === 'dark';
+
+        function applyTheme() {
+            document.body.classList.toggle('dark', isDark);
+            themeToggle.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+        }
+
+        applyTheme();
+
+        themeToggle.addEventListener('click', () => {
+            isDark = !isDark;
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            applyTheme();
+        });
+
+        // Add player
+        const playerNameInput = document.getElementById('playerName');
+        const addPlayerBtn = document.getElementById('addPlayer');
+
+        function addPlayer() {
+            const name = playerNameInput.value.trim();
+            if (!name) return;
+            if (state.players.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+                alert('Ye player already hai!');
+                return;
+            }
+            state.players.push({
+                id: Date.now(),
+                name: name,
+                plus: 0,
+                minus: 0
+            });
+            playerNameInput.value = '';
+            saveState();
+            render();
+        }
+
+        addPlayerBtn.addEventListener('click', addPlayer);
+        playerNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addPlayer();
+        });
+
+        // Score update
+        function updateScore(id, delta) {
+            if (state.finished) return;
+            const player = state.players.find(p => p.id === id);
+            if (!player) return;
+            if (delta > 0) {
+                player.plus++;
+            } else {
+                player.minus++;
+            }
+            saveState();
+            render();
+        }
+
+        // Delete player
+        function deletePlayer(id) {
+            state.players = state.players.filter(p => p.id !== id);
+            saveState();
+            render();
+        }
+
+        // Reset
+        const resetBtn = document.getElementById('resetBtn');
+        resetBtn.addEventListener('click', () => {
+            if (confirm('Sab reset karna hai?')) {
+                state = { players: [], finished: false };
+                saveState();
+                render();
+            }
+        });
+
+        // Check loser
+        function getLoser() {
+            if (state.players.length === 0) return null;
+            let loser = state.players[0];
+            for (let i = 1; i < state.players.length; i++) {
+                const scoreA = loser.plus - loser.minus;
+                const scoreB = state.players[i].plus - state.players[i].minus;
+                if (scoreB < scoreA) {
+                    loser = state.players[i];
+                }
+            }
+            return loser;
+        }
+
+        // Voice notification for loser
+        function speakLoser(loser) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+
+            const text = `${loser.name}, tum haar gaye!`;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'hi-IN';
+            utterance.rate = 0.9;
+            utterance.pitch = 0.8;
+
+            // Try to find Hindi voice
+            const voices = window.speechSynthesis.getVoices();
+            const hindiVoice = voices.find(v => v.lang.startsWith('hi'));
+            if (hindiVoice) {
+                utterance.voice = hindiVoice;
+            }
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Render
+        function render() {
+            const list = document.getElementById('playerList');
+            const resultContainer = document.getElementById('resultContainer');
+            const resetButton = document.getElementById('resetBtn');
+
+            if (state.players.length === 0) {
+                list.innerHTML = '<div class="empty-state">Koi player add nahi kiya abhi tak 😅</div>';
+                resultContainer.innerHTML = '';
+                resetButton.style.display = 'none';
+                return;
+            }
+
+            // Find loser
+            const loser = getLoser();
+            let loserDeclared = false;
+
+            // Check if any player has more than 3 minus
+            state.players.forEach(p => {
+                if (p.minus >= 3 && !state.finished) {
+                    state.finished = true;
+                    loserDeclared = true;
+                    saveState();
+                    setTimeout(() => speakLoser(p), 300);
+                }
+            });
+
+            let html = '';
+            state.players.forEach(player => {
+                const total = player.plus - player.minus;
+                const isLoser = player.id === loser?.id && state.finished;
+                html += `
+                    <div class="player-card ${isLoser ? 'loser' : ''}">
+                        <div class="player-info">
+                            <div class="player-name">
+                                ${escapeHtml(player.name)}
+                                <span class="total-badge">${total > 0 ? '+' : ''}${total}</span>
+                            </div>
+                            <div class="player-scores">
+                                <span class="positive">+${player.plus}</span>
+                                <span class="negative">−${player.minus}</span>
+                            </div>
+                        </div>
+                        <div class="player-actions">
+                            <button class="btn-plus" onclick="updateScore(${player.id}, 1)" title="Plus">+</button>
+                            <button class="btn-minus" onclick="updateScore(${player.id}, -1)" title="Minus">−</button>
+                            <button class="btn-delete" onclick="deletePlayer(${player.id})" title="Delete">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            list.innerHTML = html;
+
+            // Result display
+            if (state.finished && loser) {
+                resultContainer.innerHTML = `
+                    <div class="scoreboard-finished">
+                        😢 ${escapeHtml(loser.name)} haar gaya!
+                    </div>
+                `;
+            } else {
+                resultContainer.innerHTML = '';
+            }
+
+            resetButton.style.display = state.players.length > 0 ? 'block' : 'none';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Load voices
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // Init
+        loadState();
+        render();
+    </script>
+</body>
+</html>
